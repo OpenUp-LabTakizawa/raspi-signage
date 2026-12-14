@@ -18,8 +18,7 @@ const SESSION_COOKIE_NAMES = [
 ]
 
 export type RoutingDecision =
-  | { action: "pass" }
-  | { action: "redirect"; destination: string }
+  { action: "pass" } | { action: "redirect"; destination: string }
 
 export function getRoutingDecision(
   pathname: string,
