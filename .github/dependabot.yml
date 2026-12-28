@@ -24,10 +24,14 @@ updates:
 
   - package-ecosystem: "devcontainers"
     directory: "/"
+    patterns:
+      - "*"
     multi-ecosystem-group: "infrastructure"
 
   - package-ecosystem: "docker-compose"
     directory: "/"
+    patterns:
+      - "*"
     multi-ecosystem-group: "infrastructure"
 
   - package-ecosystem: "github-actions"
