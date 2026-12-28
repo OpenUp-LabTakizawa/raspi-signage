@@ -1,10 +1,9 @@
 "use server"
 
 import { requireSession } from "@/src/auth/guard"
-import { queryOne } from "@/src/db/client"
-import type { ContentItem, Order } from "@/src/db/types"
+import { query, queryOne } from "@/src/db/client"
+import type { ContentItem } from "@/src/db/types"
 import { getStorage } from "@/src/storage"
-import { updateContentOrder } from "./contents"
 
 // Upload content (image / video) and append it to the order's hidden list.
 // Storage backend is Vercel Blob in production and S3-compatible (RustFS)
@@ -51,21 +50,16 @@ export async function postContent(
     viewTime = duration
   }
 
-  const order = await queryOne<Order>(
-    `SELECT id, set1, hidden FROM orders WHERE id = $1`,
-    [docId],
-  )
-
-  const currentHidden = order?.hidden ?? []
-  await updateContentOrder(docId, {
-    hidden: [
-      ...currentHidden,
-      {
-        fileName: content.name,
-        path: publicUrl,
-        type,
-        viewTime,
-      },
-    ],
-  })
+  // Append against the current row, not a stale snapshot of its hidden list.
+  // Concurrent uploads must not overwrite each other's newly added items.
+  const item: ContentItem = {
+    fileName: content.name,
+    path: publicUrl,
+    type,
+    viewTime,
+  }
+  await query("UPDATE orders SET hidden = hidden || $2::jsonb WHERE id = $1", [
+    docId,
+    JSON.stringify([item]),
+  ])
 }

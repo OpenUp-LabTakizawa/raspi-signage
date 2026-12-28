@@ -10,7 +10,7 @@ interface QueryCall {
 
 interface State {
   contentsRow: Record<string, unknown> | null
-  orderRow: Record<string, unknown> | null
+  hidden: Record<string, unknown>[]
   uploadCalls: { prefix: string; fileName: string }[]
   uploadError: Error | null
   queryCalls: QueryCall[]
@@ -18,7 +18,7 @@ interface State {
 
 const state: State = {
   contentsRow: null,
-  orderRow: null,
+  hidden: [],
   uploadCalls: [],
   uploadError: null,
   queryCalls: [],
@@ -27,14 +27,17 @@ const state: State = {
 mockDbClient({
   query: async (text: string, params?: unknown[]) => {
     state.queryCalls.push({ text, params: params ?? null })
+    if (text.includes("UPDATE orders")) {
+      expect(text).toBe(
+        "UPDATE orders SET hidden = hidden || $2::jsonb WHERE id = $1",
+      )
+      state.hidden.push(...JSON.parse(params?.[1] as string))
+    }
     return { rows: [] }
   },
   queryOne: async (text: string) => {
     if (text.includes("FROM contents")) {
       return state.contentsRow
-    }
-    if (text.includes("FROM orders")) {
-      return state.orderRow
     }
     return null
   },
@@ -59,33 +62,14 @@ const { postContent } = await import("../../../src/services/upload")
 
 function reset() {
   state.contentsRow = null
-  state.orderRow = null
+  state.hidden = []
   state.uploadCalls = []
   state.uploadError = null
   state.queryCalls = []
 }
 
-// `updateContentOrder` emits `UPDATE orders SET hidden = $n::jsonb WHERE id = $last`
-// with the hidden list JSON-encoded. Recover the call the way the old
-// `updateContentOrder` stub used to record it.
-function orderUpdates(): {
-  docId: string
-  hidden: Record<string, unknown>[]
-}[] {
-  return state.queryCalls
-    .filter((call) => call.text.includes("UPDATE orders"))
-    .map((call) => {
-      const hiddenIndex = call.text.match(/hidden = \$(\d+)::jsonb/)?.[1]
-      if (!hiddenIndex) {
-        throw new Error(`no hidden assignment in query: ${call.text}`)
-      }
-      return {
-        docId: call.params?.at(-1) as string,
-        hidden: JSON.parse(
-          call.params?.[Number(hiddenIndex) - 1] as string,
-        ) as Record<string, unknown>[],
-      }
-    })
+function orderUpdates() {
+  return state.queryCalls.filter((call) => call.text.includes("UPDATE orders"))
 }
 
 describe("postContent", () => {
@@ -114,14 +98,14 @@ describe("postContent", () => {
   test("uploads file and appends to hidden", async () => {
     reset()
     state.contentsRow = { area_id: "0" }
-    state.orderRow = { hidden: [{ fileName: "old.png" }] }
+    state.hidden = [{ fileName: "old.png" }]
     await postContent("doc-1", { name: "new.png" } as File, "image", 5000)
     expect(state.uploadCalls).toEqual([{ prefix: "0", fileName: "new.png" }])
     const updates = orderUpdates()
     expect(updates).toHaveLength(1)
-    expect(updates[0].docId).toBe("doc-1")
-    expect(updates[0].hidden).toHaveLength(2)
-    expect(updates[0].hidden[1]).toEqual({
+    expect(updates[0].params?.[0]).toBe("doc-1")
+    expect(state.hidden).toHaveLength(2)
+    expect(state.hidden[1]).toEqual({
       fileName: "new.png",
       path: "http://localhost:9000/signage-contents/0/new.png",
       type: "image",
@@ -129,11 +113,26 @@ describe("postContent", () => {
     })
   })
 
+  test("concurrent uploads append independently without replacing earlier items", async () => {
+    reset()
+    state.contentsRow = { area_id: "0" }
+    state.hidden = [{ fileName: "old.png" }]
+    await Promise.all([
+      postContent("doc-1", { name: "one.png" } as File, "image", 0),
+      postContent("doc-1", { name: "two.png" } as File, "image", 0),
+    ])
+    expect(orderUpdates()).toHaveLength(2)
+    expect(state.hidden.map((item) => item.fileName).sort()).toEqual([
+      "old.png",
+      "one.png",
+      "two.png",
+    ])
+  })
+
   test("uses default viewTime of 2000 when duration is 0", async () => {
     reset()
     state.contentsRow = { area_id: "1" }
-    state.orderRow = { hidden: [] }
     await postContent("doc-1", { name: "vid.mp4" } as File, "video", 0)
-    expect(orderUpdates()[0].hidden[0].viewTime).toBe(2000)
+    expect(state.hidden[0].viewTime).toBe(2000)
   })
 })
