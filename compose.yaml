@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     container_name: raspi-signage-postgres
     environment:
       POSTGRES_USER: raspi
@@ -9,7 +9,7 @@ services:
     ports:
       - "54322:5432"
     volumes:
-      - raspi-signage-pgdata:/var/lib/postgresql/data
+      - raspi-signage-pgdata-v19:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U raspi -d raspi_signage"]
       interval: 5s
@@ -31,5 +31,5 @@ services:
     command: ["/data"]
 
 volumes:
-  raspi-signage-pgdata:
+  raspi-signage-pgdata-v19:
   raspi-signage-rustfs:

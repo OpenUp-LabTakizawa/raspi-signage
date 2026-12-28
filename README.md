@@ -51,6 +51,10 @@ mise install
 mise run local:up
 ```
 
+PostgreSQL 19 uses a new `raspi-signage-pgdata-v19` volume mounted at
+`/var/lib/postgresql`. The previous PostgreSQL 17 volume is left intact;
+if you need its data, migrate it with a dump and restore.
+
 `local:up` starts a Postgres container on `localhost:54322` and a RustFS
 (S3-compatible) container on `localhost:9000` (console: `localhost:9001`), then
 applies the schema and creates the bucket.
