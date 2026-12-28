@@ -105,7 +105,7 @@ export class S3Storage implements StorageDriver {
   }
 
   private publicUrl(key: string): string {
-    return `${this.publicBaseUrl}/${key}`
+    return `${this.publicBaseUrl}/${key.split("/").map(encodeURIComponent).join("/")}`
   }
 
   private async toBuffer(
