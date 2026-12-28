@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     container_name: raspi-signage-postgres
     environment:
       POSTGRES_USER: raspi
@@ -17,7 +17,7 @@ services:
       retries: 10
 
   rustfs:
-    image: rustfs/rustfs:1.0.0
+    image: rustfs/rustfs:1.1.0
     container_name: raspi-signage-rustfs
     environment:
       RUSTFS_ACCESS_KEY: rustfsadmin
