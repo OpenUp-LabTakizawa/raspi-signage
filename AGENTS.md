@@ -77,7 +77,7 @@ src/db/                   # pg Pool, schema.sql, domain types
 src/storage/              # Storage abstraction + Vercel Blob / S3 adapters
 src/services/             # Server Actions + pure helpers (content-helpers.ts)
 mise-tasks/db/            # migrate, ensure-bucket, seed, seed-prod (file tasks)
-docker-compose.yml        # Local Postgres + RustFS
+compose.yaml        # Local Postgres + RustFS
 test/                     # Tests (unit/, e2e/)
 ```
 

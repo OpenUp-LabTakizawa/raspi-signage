@@ -98,7 +98,7 @@ Each entry is a plain value, so mise sets it unconditionally: exporting a
 variable in your shell does not override it, and per-checkout changes belong in
 `mise.local.toml` below. `jdx/mise-action` exports the same values into CI,
 which is why `playwright.yml` runs the stack from this repository's
-`docker-compose.yml` rather than configuring its own. Vercel builds never read
+`compose.yaml` rather than configuring its own. Vercel builds never read
 `mise.toml` at all.
 
 Secrets and personal overrides (`BLOB_READ_WRITE_TOKEN`, `SEED_ADMIN_*`, a
