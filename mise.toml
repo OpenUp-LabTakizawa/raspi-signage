@@ -1,7 +1,6 @@
 [tools]
 bun = "latest"
 rumdl = "latest"
-pitchfork = "latest"
 
 [env]
 DATABASE_URL = "postgres://raspi:raspi@127.0.0.1:54322/raspi_signage"
